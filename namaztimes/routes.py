@@ -153,6 +153,64 @@ def cities():
     )
 
 
+@bp.route("/settings", methods=["GET", "POST"])
+def settings():
+    """Settings page: method, Asr school, tune, high-latitude method.
+
+    Choices are saved in a cookie for a year. The Dawat-e-Islami method
+    is listed first: it is the timetable most Pakistani users follow.
+    """
+    from flask import make_response
+
+    from .methods import ASR_SCHOOLS, HIGH_LATITUDE_METHODS, method_choices
+
+    current = get_settings(request)
+    if request.method == "POST":
+        form = request.form
+        method = form.get("method") or current["method"]
+        asr_school = form.get("asr_school") or current["asr_school"]
+        high_latitude = form.get("high_latitude") or current["high_latitude"]
+        if method not in dict(method_choices()):
+            method = current["method"]
+        if asr_school not in ASR_SCHOOLS:
+            asr_school = current["asr_school"]
+        if high_latitude not in HIGH_LATITUDE_METHODS:
+            high_latitude = current["high_latitude"]
+        tune = {}
+        for name in PRAYERS:
+            try:
+                value = int(form.get(f"tune_{name}", 0) or 0)
+            except ValueError:
+                value = 0
+            value = max(-30, min(30, value))
+            if value:
+                tune[name] = value
+        new_settings = {
+            "method": method,
+            "asr_school": asr_school,
+            "high_latitude": high_latitude,
+            "tune": tune,
+        }
+        from .settings import settings_cookie_value
+
+        response = make_response(redirect(url_for("main.today")))
+        response.set_cookie(
+            "namaztimes_settings",
+            settings_cookie_value(new_settings),
+            max_age=365 * 24 * 3600,
+            httponly=True,
+            samesite="Lax",
+        )
+        return response
+    return render_template(
+        "settings.html",
+        settings=current,
+        method_choices=method_choices(),
+        asr_schools=ASR_SCHOOLS,
+        high_latitude_methods=HIGH_LATITUDE_METHODS,
+    )
+
+
 @bp.route("/today")
 def today():
     """Today page: all six times, countdown, Hijri date and Qibla."""

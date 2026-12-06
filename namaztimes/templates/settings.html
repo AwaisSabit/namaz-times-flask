@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Settings — NamazTimes{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="text-muted">Your choices are saved in a cookie on your own browser for a year.</p>
+
+<form method="post" action="{{ url_for('main.settings') }}">
+  <div class="mb-4">
+    <label class="form-label" for="method"><strong>Calculation method</strong></label>
+    <select class="form-select" id="method" name="method">
+      {% for key, label in method_choices %}
+      <option value="{{ key }}" {% if key == settings.method %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <div class="form-text">Dawat-e-Islami (Majlis-e-Tauqeet) is listed first — it is the
+    timetable most Pakistani mosques and homes follow. Karachi is the standard
+    method of the University of Islamic Sciences.</div>
+  </div>
+
+  <div class="mb-4">
+    <label class="form-label"><strong>Asr school</strong></label>
+    {% for key, school in asr_schools.items() %}
+    <div class="form-check">
+      <input class="form-check-input" type="radio" name="asr_school" id="asr_{{ key }}" value="{{ key }}" {% if key == settings.asr_school %}checked{% endif %}>
+      <label class="form-check-label" for="asr_{{ key }}">{{ school.label }} — {{ school.description }}</label>
+    </div>
+    {% endfor %}
+    <div class="form-text">Hanafi is the default: Pakistan is predominantly Hanafi, and
+    Hanafi Asr falls later than the Standard Asr.</div>
+  </div>
+
+  <div class="mb-4">
+    <label class="form-label" for="high_latitude"><strong>High-latitude adjustment</strong></label>
+    <select class="form-select" id="high_latitude" name="high_latitude">
+      {% for key, label in high_latitude_methods.items() %}
+      <option value="{{ key }}" {% if key == settings.high_latitude %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <div class="form-text">Only matters far north or south, where the sun may not dip
+    18° below the horizon in summer. Angle Based places Fajr and Isha a
+    portion of the night away from sunrise and sunset.</div>
+  </div>
+
+  <div class="mb-4">
+    <label class="form-label"><strong>Minute adjustments</strong></label>
+    <p class="form-text">Fine-tune any prayer by a few minutes, for example to match
+    your local mosque's timetable. Leave at 0 unless you need it.</p>
+    <div class="row">
+      {% for name in ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] %}
+      <div class="col-md-2">
+        <label class="form-label" for="tune_{{ name }}">{{ name | title }}</label>
+        <input class="form-control" id="tune_{{ name }}" name="tune_{{ name }}" type="number" min="-30" max="30" value="{{ settings.tune.get(name, 0) }}">
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <button class="btn btn-success" type="submit">Save settings</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('main.today') }}">Back to today</a>
+</form>
+{% endblock %}
