@@ -1,0 +1,48 @@
+{
+  "asr_school": "hanafi",
+  "city": "Lahore",
+  "date": "2026-12-06",
+  "hijri": "25 Jumada al-Akhirah 1448 AH",
+  "latitude": 31.5204,
+  "longitude": 74.3587,
+  "method": "karachi",
+  "qibla": {
+    "bearing": 260.4,
+    "direction": "West",
+    "distance_km": 3598,
+    "text": "260.4\u00b0 West \u2014 3,598 km to Makkah"
+  },
+  "times": {
+    "asr": {
+      "12h": "3:22 PM",
+      "24h": "15:21",
+      "minutes": 921.84
+    },
+    "dhuhr": {
+      "12h": "11:53 AM",
+      "24h": "11:53",
+      "minutes": 713.49
+    },
+    "fajr": {
+      "12h": "5:22 AM",
+      "24h": "05:21",
+      "minutes": 321.67
+    },
+    "isha": {
+      "12h": "6:25 PM",
+      "24h": "18:25",
+      "minutes": 1105.31
+    },
+    "maghrib": {
+      "12h": "4:59 PM",
+      "24h": "16:59",
+      "minutes": 1019.0
+    },
+    "sunrise": {
+      "12h": "6:48 AM",
+      "24h": "06:47",
+      "minutes": 407.97
+    }
+  },
+  "timezone": 5.0
+}
