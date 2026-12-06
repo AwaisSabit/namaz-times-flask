@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Choose Your City — NamazTimes{% endblock %}
+{% block content %}
+<h1>Choose your city</h1>
+<p class="text-muted">Current location: <strong>{{ current.name }}</strong>
+({{ current.latitude }}, {{ current.longitude }}, UTC{{ '%+d' % current.timezone }})</p>
+
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+<div class="row">
+  {% for name in city_names %}
+  <div class="col-md-3 mb-2">
+    <form method="post" action="{{ url_for('main.cities') }}">
+      <input type="hidden" name="city" value="{{ name }}">
+      <button type="submit" class="btn w-100 {% if name == current.name %}btn-success{% else %}btn-outline-success{% endif %}">{{ name }}</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+
+<h2 class="mt-4">Or enter a custom location</h2>
+<p class="text-muted">Anywhere in the world — enter the latitude, longitude and
+timezone (hours from UTC, for example 5 for Pakistan, 0 for London, -5 for New York).</p>
+<form method="post" action="{{ url_for('main.cities') }}" class="row g-3">
+  <div class="col-md-3">
+    <label class="form-label" for="name">Place name</label>
+    <input class="form-control" id="name" name="name" placeholder="My village">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label" for="latitude">Latitude</label>
+    <input class="form-control" id="latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="31.5204" required>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label" for="longitude">Longitude</label>
+    <input class="form-control" id="longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="74.3587" required>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label" for="timezone">Timezone (UTC offset)</label>
+    <input class="form-control" id="timezone" name="timezone" type="number" step="any" min="-12" max="14" value="5" required>
+  </div>
+  <div class="col-12">
+    <button class="btn btn-success" type="submit">Use this location</button>
+  </div>
+</form>
+{% endblock %}

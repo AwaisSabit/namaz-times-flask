@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, time, timedelta
 
-from flask import Blueprint, render_template, request, session
+from flask import Blueprint, redirect, render_template, request, session, url_for
 
 from .cities import get_city
 from .hijri import format_hijri
@@ -100,6 +100,56 @@ def timetable():
         rows=rows,
         previous_month=previous_month,
         next_month=next_month,
+    )
+
+
+@bp.route("/cities", methods=["GET", "POST"])
+def cities():
+    """City picker and custom location form.
+
+    Choosing a city (or entering custom coordinates) saves the location
+    in the session and takes the visitor to today's times.
+    """
+    from .cities import CITIES, city_names
+
+    error = None
+    if request.method == "POST":
+        form = request.form
+        if "city" in form:
+            city = get_city(form["city"])
+            if city:
+                session["location"] = city
+                return redirect(url_for("main.today"))
+            error = "Unknown city. Please pick one from the list."
+        else:
+            try:
+                latitude = float(form.get("latitude", ""))
+                longitude = float(form.get("longitude", ""))
+                timezone = float(form.get("timezone", "5"))
+                name = (form.get("name") or "Custom location").strip() or "Custom location"
+                if not -90 <= latitude <= 90:
+                    raise ValueError("Latitude must be between -90 and 90.")
+                if not -180 <= longitude <= 180:
+                    raise ValueError("Longitude must be between -180 and 180.")
+                if not -12 <= timezone <= 14:
+                    raise ValueError("Timezone must be between -12 and +14.")
+            except (TypeError, ValueError) as exc:
+                error = str(exc) or "Please enter numbers for latitude, longitude and timezone."
+            else:
+                session["location"] = {
+                    "name": name,
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "timezone": timezone,
+                }
+                return redirect(url_for("main.today"))
+    current = get_location(session, request.args)
+    return render_template(
+        "cities.html",
+        cities=CITIES,
+        city_names=city_names(),
+        current=current,
+        error=error,
     )
 
 
