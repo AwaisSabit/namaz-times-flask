@@ -70,15 +70,16 @@ def main():
     check("API today returns 200", response.status_code == 200)
     data = response.get_json()
     check(
-        "API today has six times in order",
-        list(data["times"]) == ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"],
+        "API today has six times",
+        set(data["times"]) == {"fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"},
     )
-    minutes = [data["times"][name]["minutes"] for name in data["times"]]
+    order = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]
+    minutes = [data["times"][name]["minutes"] for name in order]
     check("API today times are ordered", minutes == sorted(minutes))
     check(
         "API today Fajr for Lahore is 5:21-5:22 AM",
         320 <= data["times"]["fajr"]["minutes"] <= 323,
-        f'{data["times"]["fajr"]["formatted"]}',
+        f'{data["times"]["fajr"]["12h"]}',
     )
     check("API today includes the Hijri date", "AH" in data["hijri"])
     check("API today includes Qibla 260.4", data["qibla"]["bearing"] == 260.4)
