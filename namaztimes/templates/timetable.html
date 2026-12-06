@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Monthly Timetable for {{ location.name }} — {{ month_name }} — NamazTimes{% endblock %}
+{% block content %}
+<h1>Monthly timetable — {{ location.name }}</h1>
+<p class="text-muted">{{ month_name }} · Method: {{ method_description }} ·
+Asr: {{ 'Hanafi' if settings.asr_school == 'hanafi' else 'Standard' }} ·
+Hijri dates are calculated (tabular) dates.</p>
+
+<div class="d-flex justify-content-between mb-3 no-print">
+  <a class="btn btn-outline-success" href="{{ url_for('main.timetable', year=previous_month.year, month=previous_month.month) }}?city={{ location.name }}">&larr; {{ previous_month.strftime('%B %Y') }}</a>
+  <a class="btn btn-outline-success" href="{{ url_for('main.timetable', year=next_month.year, month=next_month.month) }}?city={{ location.name }}">{{ next_month.strftime('%B %Y') }} &rarr;</a>
+</div>
+
+<table class="table table-striped timetable">
+  <thead>
+    <tr><th>Date</th><th>Hijri</th><th>Fajr</th><th>Sunrise</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr {% if row.is_today %}class="table-success"{% endif %}>
+      <td>{{ row.date.strftime('%a %d %b') }}{% if row.is_today %} <span class="badge bg-success">Today</span>{% endif %}</td>
+      <td>{{ row.hijri }}</td>
+      <td>{{ row.formatted.fajr }}</td>
+      <td>{{ row.formatted.sunrise }}</td>
+      <td>{{ row.formatted.dhuhr }}</td>
+      <td>{{ row.formatted.asr }}</td>
+      <td>{{ row.formatted.maghrib }}</td>
+      <td>{{ row.formatted.isha }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="text-muted small">Every time is computed from the sun's position for {{ location.name }}
+({{ location.latitude }}, {{ location.longitude }}) — no stored timetable.</p>
+{% endblock %}

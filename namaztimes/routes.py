@@ -58,6 +58,51 @@ def home():
     return render_template("home.html")
 
 
+@bp.route("/timetable")
+def timetable():
+    """Monthly timetable: every day of a month, all six times."""
+    settings = get_settings(request)
+    location = get_location(session, request.args)
+    today = date.today()
+    try:
+        year = int(request.args.get("year", today.year))
+        month = int(request.args.get("month", today.month))
+    except ValueError:
+        year, month = today.year, today.month
+    if not 1 <= month <= 12:
+        month = today.month
+    if not 2000 <= year <= 2100:
+        year = today.year
+    calculator = _calculator(location, settings)
+    rows = []
+    for day_date, times in calculator.get_month(year, month):
+        rows.append(
+            {
+                "date": day_date,
+                "hijri": format_hijri(day_date, short=True),
+                "formatted": {name: format_time(times[name]) for name in PRAYERS},
+                "is_today": day_date == today,
+            }
+        )
+    previous_month = (date(year, month, 1) - timedelta(days=1)).replace(day=1)
+    if month == 12:
+        next_month = date(year + 1, 1, 1)
+    else:
+        next_month = date(year, month + 1, 1)
+    return render_template(
+        "timetable.html",
+        location=location,
+        settings=settings,
+        method_description=describe_method(settings["method"]),
+        year=year,
+        month=month,
+        month_name=date(year, month, 1).strftime("%B %Y"),
+        rows=rows,
+        previous_month=previous_month,
+        next_month=next_month,
+    )
+
+
 @bp.route("/today")
 def today():
     """Today page: all six times, countdown, Hijri date and Qibla."""
