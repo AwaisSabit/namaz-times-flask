@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="p-5 mb-4 bg-light rounded-3">
+  <h1 class="display-5">NamazTimes</h1>
+  <p class="lead">Real prayer times for Pakistan — computed live from the sun's
+  position, not read from a stored timetable.</p>
+  <p>Pick your city and the app works out Fajr, Sunrise, Dhuhr, Asr, Maghrib
+  and Isha for today, this month, or any date, using the standard PrayTimes
+  solar calculation. The default method is the one Pakistan follows:
+  University of Islamic Sciences, Karachi, with Hanafi Asr. A Dawat-e-Islami
+  (Majlis-e-Tauqeet) method is also available.</p>
+</div>
+<div class="row">
+  <div class="col-md-4">
+    <h3>Accurate</h3>
+    <p>Checked against published times from IslamicFinder, timeanddate.com
+    and Dawat-e-Islami's own timetable. See the accuracy report in the
+    project for the comparison, prayer by prayer, in minutes.</p>
+  </div>
+  <div class="col-md-4">
+    <h3>Every city</h3>
+    <p>18 Pakistani cities with real coordinates — Lahore, Karachi, Islamabad
+    and more — or enter any latitude, longitude and timezone in the world.</p>
+  </div>
+  <div class="col-md-4">
+    <h3>Your method</h3>
+    <p>Choose from 13 calculation methods, two Asr schools, per-prayer minute
+    adjustments and high-latitude handling. Your choice is saved in a cookie.</p>
+  </div>
+</div>
+{% endblock %}
