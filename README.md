@@ -35,8 +35,12 @@ Dawat-e-Islami's own published timetable for Lahore and Karachi.
 
 The computed times for Lahore on 6 December 2026 were checked against three
 published sources. See `reports/accuracy.md` for the full comparison. Every
-prayer is within 2 minutes of the published times; the Dawat-e-Islami method
+prayer is within 2 minutes of the same-convention published times (worst
+case 1.51 minutes, Dhuhr against IslamicFinder); the Dawat-e-Islami method
 matches Dawat-e-Islami's own timetable to within 1 minute on every prayer.
+The remaining differences of about 2 minutes against Dawat-e-Islami's
+timetable on Sunrise, Asr and Maghrib are Dawat-e-Islami's own safety
+margins, which the Dawat-e-Islami method reproduces.
 
 The Hijri date shown is the calculated (tabular) date. The real month start
 depends on moon sighting, so it can differ by a day.
@@ -57,7 +61,11 @@ Then open http://127.0.0.1:5000 in a browser.
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest -q
+python scripts/smoke_test.py
 ```
+
+`scripts/smoke_test.py` checks every page and API endpoint end to end.
+`SECURITY.md` is the production security review.
 
 ## Calculation methods
 
