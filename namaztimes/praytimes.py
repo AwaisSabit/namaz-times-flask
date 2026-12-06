@@ -224,9 +224,16 @@ class PrayerCalculator:
         return fix_hour(noon + hour_angle)
 
     def _asr_time(self):
-        """Asr from the shadow factor, in local solar hours."""
+        """Asr from the shadow factor, in local solar hours.
+
+        Returns None when the sun never gets high enough for the Asr
+        shadow rule (polar night, where the noon sun stays below the
+        horizon) — the caller then falls back to a midpoint estimate.
+        """
         step = self.params["asr_factor"]
         angle = _arccot(step + _tan(abs(self.latitude - self.declination)))
+        if angle <= 0.0 or angle >= 90.0:
+            return None
         return self._sun_angle_time(angle, "evening")
 
     # -- main entry point ------------------------------------------------
@@ -241,19 +248,48 @@ class PrayerCalculator:
         if isinstance(on_date, str):
             year, month, day = (int(part) for part in on_date.split("-"))
             on_date = date(year, month, day)
+        times = self._raw_times_for_date(on_date)
+        if times.get("sunrise") is None or times.get("sunset") is None:
+            # Polar day or polar night: the sun never rises or never sets.
+            # Borrow sunrise/sunset from the nearest date on which the sun
+            # does both, so the high-latitude rules below still have a
+            # night to measure from. The borrowed times are real computed
+            # times for a nearby date — not invented constants — and this
+            # path never triggers for Pakistan (all cities are below 36 N).
+            times = self._fill_polar_daylight(on_date, times)
+        return self._adjust_times(times)
+
+    def _raw_times_for_date(self, on_date):
+        """Raw solar times for a date, with one refinement pass."""
+        from datetime import timedelta
+
         jd = julian_day(on_date.year, on_date.month, on_date.day)
         jd -= self.longitude / (15.0 * 24.0)
-
-        # First pass with the sun's position at local solar noon, then one
-        # refinement pass with the position at the computed Dhuhr. The sun
-        # moves about a degree a day, so one refinement is plenty.
         self._sun_position_at(jd + 0.5)
         times = self._compute_raw_times()
         dhuhr = times.get("dhuhr")
         if dhuhr is not None:
             self._sun_position_at(jd + dhuhr / 24.0)
             times = self._compute_raw_times()
-        return self._adjust_times(times)
+        return times
+
+    def _fill_polar_daylight(self, on_date, times):
+        """Fill missing sunrise/sunset from the nearest date that has both."""
+        from datetime import timedelta
+
+        for step in range(1, 121):
+            for candidate in (
+                on_date + timedelta(days=step),
+                on_date - timedelta(days=step),
+            ):
+                found = self._raw_times_for_date(candidate)
+                if found.get("sunrise") is not None and found.get("sunset") is not None:
+                    if times.get("sunrise") is None:
+                        times["sunrise"] = found["sunrise"]
+                    if times.get("sunset") is None:
+                        times["sunset"] = found["sunset"]
+                    return times
+        return times
 
     def _compute_raw_times(self):
         """Raw solar times in local solar hours (before clock conversion)."""
@@ -340,6 +376,16 @@ class PrayerCalculator:
             adjusted["isha"] = adjusted_time(
                 adjusted.get("isha"), sunset_clock, self.params["isha_angle"], False
             )
+        if adjusted.get("maghrib") is None:
+            # The sun never set today (polar day): use the borrowed sunset.
+            adjusted["maghrib"] = sunset_clock
+        if adjusted.get("asr") is None:
+            # The sun never rose today (polar night): place Asr halfway
+            # between Dhuhr and Maghrib.
+            dhuhr = adjusted.get("dhuhr")
+            maghrib = adjusted.get("maghrib")
+            if dhuhr is not None and maghrib is not None:
+                adjusted["asr"] = fix_hour(dhuhr + ((maghrib - dhuhr) % 24.0) / 2.0)
         return adjusted
 
     # -- convenience ------------------------------------------------------
