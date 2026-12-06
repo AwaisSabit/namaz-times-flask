@@ -246,6 +246,128 @@ def print_timetable():
     )
 
 
+def _api_settings(request):
+    """Settings for an API call: query parameters win, cookie fills gaps."""
+    settings = get_settings(request)
+    if request.args.get("method"):
+        settings = dict(settings, method=request.args["method"])
+    if request.args.get("asr"):
+        settings = dict(settings, asr_school=request.args["asr"])
+    return settings
+
+
+def _times_payload(calculator, on_date):
+    times = calculator.get_times(on_date)
+    return {
+        name: {
+            "12h": format_time(times[name]),
+            "24h": (
+                None
+                if times[name] is None
+                else f"{int(times[name] // 1):02d}:{int(times[name] * 60 % 60):02d}"
+            ),
+            "minutes": None if times[name] is None else round(times[name] * 60, 2),
+        }
+        for name in PRAYERS
+    }
+
+
+@bp.route("/api/today")
+def api_today():
+    """JSON API: today's (or a given date's) prayer times for a city."""
+    from flask import jsonify
+
+    settings = _api_settings(request)
+    location = get_location(session, request.args)
+    date_arg = request.args.get("date")
+    if date_arg:
+        try:
+            year, month, day = (int(part) for part in date_arg.split("-"))
+            on_date = date(year, month, day)
+        except (ValueError, TypeError):
+            return jsonify({"error": "date must be YYYY-MM-DD"}), 400
+    else:
+        on_date = date.today()
+    calculator = _calculator(location, settings)
+    return jsonify(
+        {
+            "city": location["name"],
+            "latitude": location["latitude"],
+            "longitude": location["longitude"],
+            "timezone": location["timezone"],
+            "date": on_date.isoformat(),
+            "hijri": format_hijri(on_date),
+            "method": settings["method"],
+            "asr_school": settings["asr_school"],
+            "times": _times_payload(calculator, on_date),
+            "qibla": qibla_description(location["latitude"], location["longitude"]),
+        }
+    )
+
+
+@bp.route("/api/month")
+def api_month():
+    """JSON API: a full month of prayer times for a city."""
+    from flask import jsonify
+
+    settings = _api_settings(request)
+    location = get_location(session, request.args)
+    today = date.today()
+    try:
+        year = int(request.args.get("year", today.year))
+        month = int(request.args.get("month", today.month))
+    except ValueError:
+        return jsonify({"error": "year and month must be numbers"}), 400
+    if not 1 <= month <= 12 or not 2000 <= year <= 2100:
+        return jsonify({"error": "year must be 2000-2100 and month 1-12"}), 400
+    calculator = _calculator(location, settings)
+    days = []
+    for day_date, times in calculator.get_month(year, month):
+        days.append(
+            {
+                "date": day_date.isoformat(),
+                "hijri": format_hijri(day_date),
+                "times": {
+                    name: format_time(times[name]) for name in PRAYERS
+                },
+            }
+        )
+    return jsonify(
+        {
+            "city": location["name"],
+            "year": year,
+            "month": month,
+            "method": settings["method"],
+            "asr_school": settings["asr_school"],
+            "days": days,
+        }
+    )
+
+
+@bp.route("/api/qibla")
+def api_qibla():
+    """JSON API: Qibla bearing and distance for a latitude/longitude."""
+    from flask import jsonify
+
+    try:
+        latitude = float(request.args["lat"])
+        longitude = float(request.args["lon"])
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "lat and lon query parameters are required"}), 400
+    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        return jsonify({"error": "lat must be -90..90 and lon -180..180"}), 400
+    result = qibla_description(latitude, longitude)
+    return jsonify(
+        {
+            "latitude": latitude,
+            "longitude": longitude,
+            "bearing_degrees": result["bearing"],
+            "direction": result["direction"],
+            "distance_km": result["distance_km"],
+        }
+    )
+
+
 @bp.route("/today")
 def today():
     """Today page: all six times, countdown, Hijri date and Qibla."""
